@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeopardy: Лаборатория Времени (Ghibli Edition)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-soft: #fdf6f0;
+  --bg-panel: rgba(255, 255, 255, 0.95);
+  --accent-green: #6a9955;
+  --accent-blue: #6c7b8b;
+  --accent-pink: #d48c8c;
+  --accent-purple: #9b86b3;
+  --text-main: #2d3436;
+  --text-dim: #636e72;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  --radius: 24px;
+  --font-head: 'Comfortaa', cursive;
+  --font-body: 'Nunito', sans-serif;
+}
+
+* { box-sizing: border-box; user-select: none; }
+body {
+  margin: 0; padding: 0;
+  background: var(--bg-soft);
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(212, 140, 140, 0.15) 0%, transparent 30%),
+    radial-gradient(circle at 90% 80%, rgba(106, 153, 85, 0.15) 0%, transparent 30%);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  position: relative; z-index: 1;
+  width: 100%; height: 100%;
+  max-width: 1600px; max-height: 900px;
+  aspect-ratio: 16/9;
+  display: flex; flex-direction: column;
+  padding: 24px;
+}
+
+h1, h2, h3 { font-family: var(--font-head); margin: 0; }
+.text-green { color: var(--accent-green); }
+.text-blue { color: var(--accent-blue); }
+
+button {
+  font-family: var(--font-head);
+  background: white;
+  border: 2px solid var(--accent-blue);
+  color: var(--text-main);
+  padding: 14px 28px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 16px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(108, 123, 139, 0.15);
+}
+button:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(108, 123, 139, 0.25); border-color: var(--accent-green); }
+button:active { transform: translateY(1px); }
+
+input {
+  background: white;
+  border: 2px solid #e0e0e0;
+  color: var(--text-main);
+  padding: 12px;
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  width: 100%;
+}
+
+.screen { display: none; flex-direction: column; height: 100%; gap: 20px; }
+.screen.active { display: flex; animation: fadeIn 0.6s ease; }
+
+@keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+#setup-screen { justify-content: center; align-items: center; text-align: center; }
+.setup-box {
+  background: var(--bg-panel);
+  padding: 48px; border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  max-width: 600px; width: 100%;
+  border: 4px solid white;
+}
+.team-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+
+.header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 24px; background: var(--bg-panel);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  border: 3px solid white;
+}
+.scores { display: flex; gap: 24px; }
+.score-card {
+  background: white; padding: 10px 24px; border-radius: 16px;
+  border: 2px solid #eee; text-align: center; min-width: 140px;
+  transition: all 0.3s;
+}
+.score-card.active { border-color: var(--accent-green); box-shadow: 0 0 0 4px rgba(106, 153, 85, 0.15); transform: scale(1.05); }
+.score-val { font-size: 28px; font-weight: 900; font-family: var(--font-head); color: var(--accent-blue); }
+
+.board {
+  flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: auto repeat(5, 1fr);
+  gap: 12px; padding: 12px 0;
+}
+.cell {
+  background: white;
+  border: 3px solid #f0f0f0;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 900; font-family: var(--font-head);
+  cursor: pointer; transition: all 0.3s;
+  color: var(--accent-blue);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+.cell:hover:not(.answered) { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); border-color: var(--accent-green); }
+.cell.answered { background: #f8f9fa; border-color: #e9ecef; color: #adb5bd; cursor: default; box-shadow: none; }
+.header-cell {
+  background: linear-gradient(135deg, #e8f5e9, #f3e5f5);
+  color: var(--text-main); font-size: 16px; padding: 16px 8px; border-radius: 14px;
+  text-align: center; border: 3px solid white;
+  text-transform: uppercase; letter-spacing: 0.5px; font-weight: bold;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  display: flex; align-items: center; justify-content: center;
+}
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(45, 52, 54, 0.75);
+  display: none; align-items: center; justify-content: center; z-index: 100;
+  backdrop-filter: blur(8px);
+}
+.modal-overlay.active { display: flex; animation: fadeIn 0.3s; }
+.modal {
+  background: var(--bg-soft); border: 4px solid white;
+  border-radius: 24px; padding: 32px; width: 90%; max-width: 900px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  display: flex; flex-direction: column; gap: 20px;
+  position: relative; overflow-y: auto; max-height: 95vh;
+}
+
+.q-image-container {
+  width: 100%;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 3px solid white;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 40vh;
+}
+.q-image-container img {
+  width: 100%;
+  height: auto;
+  max-height: 40vh;
+  object-fit: contain;
+  display: block;
+}
+
+.timer-bar {
+  width: 100%; height: 12px; background: #eee; border-radius: 6px; overflow: hidden;
+}
+.timer-fill {
+  height: 100%; width: 100%; background: var(--accent-green);
+  transition: width 1s linear, background 0.3s; border-radius: 6px;
+}
+
+.question-text {
+  font-size: 36px; line-height: 1.3; text-align: center; margin: 12px 0;
+  font-weight: 800; color: var(--text-main);
+}
+.options {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+}
+.option-btn {
+  padding: 20px; font-size: 26px; background: white;
+  border: 3px solid #eee; border-radius: 16px; cursor: pointer;
+  transition: 0.2s; text-align: center; font-weight: 700; color: var(--text-main);
+}
+.option-btn:hover { border-color: var(--accent-purple); background: #fbfaff; }
+.option-btn.selected { border-color: var(--accent-blue); background: #e3f2fd; transform: scale(1.02); }
+.option-btn.correct { border-color: var(--accent-green); background: #e8f5e9; color: var(--accent-green); animation: pop 0.3s; }
+.option-btn.wrong { border-color: #ff7675; background: #fff5f5; opacity: 0.6; }
+
+@keyframes pop { 50% { transform: scale(1.1); } }
+
+.modal-actions {
+  display: flex; flex-direction: column; gap: 16px; margin-top: 8px;
+  padding-top: 16px; border-top: 3px dashed #eee;
+}
+.team-select { display: flex; gap: 12px; align-items: center; }
+.action-buttons { display: flex; gap: 16px; justify-content: center; }
+
+.btn-correct { border-color: var(--accent-green); color: var(--accent-green); background: #e8f5e9; }
+.btn-incorrect { border-color: #ff7675; color: #ff7675; background: #fff5f5; }
+
+.results-table { width: 100%; margin: 20px 0; border-collapse: separate; border-spacing: 0 8px; }
+.results-table th, .results-table td { padding: 16px; font-size: 24px; text-align: left; background: white; }
+.results-table tr td:first-child { border-radius: 12px 0 0 12px; font-size: 32px; }
+.results-table tr td:last-child { border-radius: 0 12px 12px 0; text-align: right; font-family: var(--font-head); font-weight: bold; }
+.results-table tr:first-child td { color: var(--accent-green); background: #e8f5e9; }
+
+@media (max-width: 768px) {
+  .container { padding: 12px; }
+  .cell { font-size: 24px; }
+  .question-text { font-size: 26px; }
+  .options { grid-template-columns: 1fr 1fr; }
+  .header-cell { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="setup-screen" class="screen active">
+    <div class="setup-box">
+      <h1 style="font-size:32px; margin-bottom:8px;">⏳ Лаборатория Времени</h1>
+      <p style="color:var(--text-dim); font-size:18px;">Conditionals (B1-B2)</p>
+      
+      <div class="team-inputs">
+        <div><label style="font-weight:bold;">Команда 1</label><input type="text" id="team1" value="Хроно-навигаторы"></div>
+        <div><label style="font-weight:bold;">Команда 2</label><input type="text" id="team2" value="Учёные"></div>
+        <div><label style="font-weight:bold;">Команда 3</label><input type="text" id="team3" placeholder="Опционально"></div>
+        <div><label style="font-weight:bold;">Команда 4</label><input type="text" id="team4" placeholder="Опционально"></div>
+      </div>
+      
+      <button class="btn-primary" style="width:100%; font-size:22px; padding:18px; border-color:var(--accent-green); color:white; background:var(--accent-green);" onclick="startGame()">🚀 Запустить машину времени</button>
+    </div>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <div class="header">
+      <div class="scores" id="scoreboard"></div>
+      <div style="font-size:18px; color:var(--text-dim);">Ход: <span id="current-team-display" class="text-green">---</span></div>
+    </div>
+    
+    <div class="board" id="board-grid"></div>
+    
+    <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+      <button id="btn-finish" onclick="startFinalRound()" disabled style="border-color:var(--accent-pink); color:var(--accent-pink);">🏁 FINISH GAME</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="question-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span id="q-category" style="font-size:16px; letter-spacing:1px; color:var(--text-dim); text-transform:uppercase; font-weight:bold;"></span>
+      <span id="q-points" style="font-size:28px; font-weight:bold; color:var(--accent-blue);"></span>
+    </div>
+    
+    <div class="q-image-container">
+      <img id="q-image" src="" alt="Illustration">
+    </div>
+
+    <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+    
+    <div class="question-text" id="q-text"></div>
+    <div class="options" id="q-options"></div>
+    
+    <div class="modal-actions">
+      <button id="btn-check" onclick="revealAnswer()" style="width:100%; padding:16px; font-size:22px;">🔍 Проверить ответ</button>
+      
+      <div id="grading-panel" style="display:none; flex-direction:column; gap:16px;">
+        <div class="team-select">
+          <label style="font-weight:bold; font-size:20px;">Засчитать команде:</label>
+          <select id="grading-team-select" style="flex:1; padding:12px; font-size:18px; border-radius:10px; border:2px solid #eee;"></select>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-correct" onclick="gradeCorrect()" style="flex:1; padding:16px; font-size:22px;">✅ Correct</button>
+          <button class="btn-incorrect" onclick="gradeIncorrect()" style="flex:1; padding:16px; font-size:22px;">❌ Incorrect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="final-modal">
+  <div class="modal">
+    <h2 style="text-align:center;">⚡ Temporal Paradox</h2>
+    <p style="text-align:center; font-size:20px;">Создай 3 предложения (по одному на 1st, 2nd, 3rd conditionals) про спасение времени.</p>
+    <div style="background:white; padding:24px; border-radius:16px; margin:16px 0; text-align:center; border:3px solid #eee;">
+      <p style="color:var(--accent-green); font-size:22px; font-weight:bold;">Оценка по креативности и грамматике. 1000 очков победителю!</p>
+    </div>
+    <div class="team-select">
+      <label style="font-weight:bold; font-size:20px;">Наградить победителя:</label>
+      <select id="final-team-select" style="flex:1; padding:12px; font-size:18px; border-radius:10px; border:2px solid #eee;"></select>
+    </div>
+    <button onclick="completeFinal()" style="margin-top:16px; width:100%; padding:18px; font-size:22px; border-color:var(--accent-green); background:var(--accent-green); color:white;">🏆 Присудить 1000 очков и завершить</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="results-modal">
+  <div class="modal">
+    <h1 style="text-align:center;">🎉 Машина времени остановлена!</h1>
+    <table class="results-table" id="results-table"></table>
+    <button onclick="location.reload()" style="width:100%; margin-top:24px; padding:18px; font-size:22px; border-color:var(--accent-blue); color:white; background:var(--accent-blue);">🔄 Новая игра</button>
+  </div>
+</div>
+
+<script>
+const images = [
+  // Zero
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/11045a261-9cdb-4a2a-b256-7977edf505d0.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1fd415c7b-db3f-425f-bd82-2c387d7da4f8.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/18478f6d9-413d-4fe0-8c3a-8517d6ab2d54.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1121be68c-43d4-4c9e-8741-0a4d4ddbc1d7.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/162136266-2f1f-4977-b667-f2bb3c9886a5.png",
+  // First
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1c61b746b-17da-4918-b64a-3978dad86f92.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/15ec36d86-bf35-4ad0-9c75-ffdc9d322818.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1de7a3da3-6a14-44f8-92cc-6e94793372b0.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/154d7db9c-160a-44ca-bdd0-0617d2e5564d.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1f1cb7e7d-0d5e-4cc8-a634-8f27dae30ab1.png",
+  // Second
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/19ac50438-de2c-40a2-b277-f8f0ac619eb9.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1906a506d-df97-498f-b6f5-36cad989a947.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1e7f61197-85f4-4e4f-bc6f-3219415b079f.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/192692263-e67e-4072-bf96-2289671111f5.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/16d6cb8fc-ef76-40b4-a807-ccfe557aa180.png",
+  // Third
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1b062aae7-4b16-423a-93d0-f62e6ad2367b.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/13c9c078e-d58f-4f99-b8dc-062ec072c581.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/147017141-7f3e-475d-966e-cc5dce6b6480.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1bdffe7d5-6a7e-496c-a0b5-2d0604f2312b.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1152c9018-8fac-4b1b-bfa2-b8da071deae3.png",
+  // Mixed
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/17e70a71c-0456-44c6-948c-b508c7b68610.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1f9fb5ee0-ebdb-424c-88ec-bda6fa94fb90.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1722e1bc3-17b8-44c4-a350-d0010ff39812.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/1bd3ff838-e85e-4740-8343-c6368f8ad194.png",
+  "https://image.qwenlm.ai/public_source/b75c66a3-3d45-4040-a924-f9528c857a6f/14c085459-b84f-4537-9737-c88afc457ec9.png"
+];
+
+const questionsData = [
+  {
+    name: "🔹 Zero Conditional",
+    questions: [
+      { pts: 100, text: "If you heat ice, it ______.", options: ["melt", "melts", "melted"], answer: "melts", imgIdx: 0 },
+      { pts: 200, text: "If water reaches 100°C, it ______.", options: ["boil", "boils", "boiled"], answer: "boils", imgIdx: 1 },
+      { pts: 300, text: "If you mix blue and yellow, you ______.", options: ["get", "gets", "got"], answer: "get", imgIdx: 2 },
+      { pts: 400, text: "Plants die if they ______ water.", options: ["don't get", "doesn't get", "didn't get"], answer: "don't get", imgIdx: 3 },
+      { pts: 500, text: "If you press this button, the machine ______.", options: ["start", "starts", "started"], answer: "starts", imgIdx: 4 }
+    ]
+  },
+  {
+    name: "🔹 First Conditional",
+    questions: [
+      { pts: 100, text: "If it rains tomorrow, we ______ at home.", options: ["stay", "will stay", "stayed"], answer: "will stay", imgIdx: 5 },
+      { pts: 200, text: "She will pass the exam if she ______ hard.", options: ["study", "studies", "studied"], answer: "studies", imgIdx: 6 },
+      { pts: 300, text: "If you don't hurry, you ______ the bus.", options: ["miss", "will miss", "missed"], answer: "will miss", imgIdx: 7 },
+      { pts: 400, text: "I'll call you as soon as I ______.", options: ["arrive", "will arrive", "arrived"], answer: "arrive", imgIdx: 8 },
+      { pts: 500, text: "If he ______ the ticket, he'll travel to Paris.", options: ["buy", "buys", "bought"], answer: "buys", imgIdx: 9 }
+    ]
+  },
+  {
+    name: "🔹 Second Conditional",
+    questions: [
+      { pts: 100, text: "If I ______ rich, I would buy a yacht.", options: ["am", "was", "were"], answer: "were", imgIdx: 10 },
+      { pts: 200, text: "She would travel more if she ______ time.", options: ["have", "had", "has"], answer: "had", imgIdx: 11 },
+      { pts: 300, text: "If you ______ the instructions, you would understand.", options: ["read", "read/would read", "reading"], answer: "read", imgIdx: 12 },
+      { pts: 400, text: "We would help you if we ______ how.", options: ["know", "knew", "knows"], answer: "knew", imgIdx: 13 },
+      { pts: 500, text: "If he ______ faster, he would win the race.", options: ["run", "ran", "runs"], answer: "ran", imgIdx: 14 }
+    ]
+  },
+  {
+    name: "🔹 Third Conditional",
+    questions: [
+      { pts: 100, text: "If she had studied, she ______ the test.", options: ["would pass", "would have passed", "will pass"], answer: "would have passed", imgIdx: 15 },
+      { pts: 200, text: "They would have arrived on time if the train ______ late.", options: ["wasn't", "hadn't been", "wasn't been"], answer: "hadn't been", imgIdx: 16 },
+      { pts: 300, text: "If I had known, I ______ you.", options: ["would help", "would have helped", "will help"], answer: "would have helped", imgIdx: 17 },
+      { pts: 400, text: "He wouldn't have fallen if he ______ careful.", options: ["was", "had been", "would be"], answer: "had been", imgIdx: 18 },
+      { pts: 500, text: "If we had left earlier, we ______ the traffic.", options: ["would avoid", "would have avoided", "will avoid"], answer: "would have avoided", imgIdx: 19 }
+    ]
+  },
+  {
+    name: "🔹 Mixed Challenge",
+    questions: [
+      { pts: 100, text: "If I had taken that job, I ______ in London now.", options: ["would live", "would have lived", "will live"], answer: "would live", imgIdx: 20 },
+      { pts: 200, text: "If you were more careful, you ______ so many mistakes yesterday.", options: ["wouldn't make", "wouldn't have made", "won't make"], answer: "wouldn't have made", imgIdx: 21 },
+      { pts: 300, text: "She would be happier now if she ______ abroad last year.", options: ["moved", "had moved", "moves"], answer: "had moved", imgIdx: 22 },
+      { pts: 400, text: "If he practiced daily, he ______ better last month.", options: ["played", "would have played", "will play"], answer: "would have played", imgIdx: 23 },
+      { pts: 500, text: "If I hadn't missed the flight, I ______ at the conference right now.", options: ["would present", "would have presented", "will present"], answer: "would present", imgIdx: 24 }
+    ]
+  }
+];
+
+let teams = [];
+let currentTeamIndex = 0;
+let scores = {};
+let answeredCount = 0;
+let totalCells = 25;
+let currentQuestion = null;
+let timerInterval = null;
+let timeLeft = 30;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, duration) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+const sfx = {
+  click: () => playTone(800, 'sine', 0.1),
+  correct: () => { playTone(523.25, 'square', 0.15); setTimeout(()=>playTone(659.25, 'square', 0.15), 150); setTimeout(()=>playTone(783.99, 'square', 0.3), 300); },
+  incorrect: () => { playTone(200, 'sawtooth', 0.4); playTone(150, 'sawtooth', 0.4); },
+  win: () => { let t=0; [523,659,783,1046,783,1046].forEach(f => { setTimeout(()=>playTone(f,'square',0.2), t); t+=150; }); }
+};
+
+function startGame() {
+  sfx.click();
+  const t1 = document.getElementById('team1').value || 'Команда 1';
+  const t2 = document.getElementById('team2').value || 'Команда 2';
+  const t3 = document.getElementById('team3').value;
+  const t4 = document.getElementById('team4').value;
+  
+  teams = [t1, t2];
+  if(t3) teams.push(t3);
+  if(t4) teams.push(t4);
+  
+  teams.forEach((name, i) => scores[name] = 0);
+  currentTeamIndex = 0;
+  
+  renderScoreboard();
+  renderBoard();
+  switchScreen('game-screen');
+  updateTurn();
+}
+
+function renderScoreboard() {
+  const board = document.getElementById('scoreboard');
+  board.innerHTML = teams.map((t, i) => `
+    <div class="score-card ${i === currentTeamIndex ? 'active' : ''}" id="sc-${i}">
+      <div style="font-size:14px; color:var(--text-dim)">${t}</div>
+      <div class="score-val" id="val-${i}">0</div>
+    </div>
+  `).join('');
+}
+
+function updateTurn() {
+  document.getElementById('current-team-display').textContent = teams[currentTeamIndex];
+  document.querySelectorAll('.score-card').forEach((el, i) => {
+    el.classList.toggle('active', i === currentTeamIndex);
+  });
+}
+
+function renderBoard() {
+  const grid = document.getElementById('board-grid');
+  let html = '';
+  questionsData.forEach(cat => {
+    html += `<div class="header-cell">${cat.name}</div>`;
+  });
+  
+  for(let row=0; row<5; row++) {
+    questionsData.forEach((cat, colIdx) => {
+      const q = cat.questions[row];
+      const safeId = `cell-${colIdx}-${row}`;
+      html += `<div class="cell" onclick="openQuestion('${cat.name}', ${q.pts})" id="${safeId}">${q.pts}</div>`;
+    });
+  }
+  grid.innerHTML = html;
+}
+
+function openQuestion(catName, pts) {
+  sfx.click();
+  const cat = questionsData.find(c => c.name === catName);
+  currentQuestion = cat.questions.find(q => q.pts === pts);
+  
+  document.getElementById('q-category').textContent = catName;
+  document.getElementById('q-points').textContent = pts;
+  document.getElementById('q-text').textContent = currentQuestion.text;
+  
+  const imgIdx = currentQuestion.imgIdx;
+  document.getElementById('q-image').src = images[imgIdx];
+  
+  const optsDiv = document.getElementById('q-options');
+  optsDiv.innerHTML = '';
+  currentQuestion.options.forEach(opt => {
+    optsDiv.innerHTML += `<button class="option-btn" onclick="selectOption(this)">${opt}</button>`;
+  });
+  
+  document.getElementById('btn-check').style.display = 'block';
+  document.getElementById('grading-panel').style.display = 'none';
+  document.getElementById('question-modal').classList.add('active');
+  
+  const sel = document.getElementById('grading-team-select');
+  sel.innerHTML = teams.map(t => `<option value="${t}">${t}</option>`).join('');
+  
+  startTimer();
+}
+
+let selectedOptionBtn = null;
+function selectOption(btn) {
+  sfx.click();
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedOptionBtn = btn;
+}
+
+function revealAnswer() {
+  sfx.click();
+  clearInterval(timerInterval);
+  document.getElementById('btn-check').style.display = 'none';
+  document.getElementById('grading-panel').style.display = 'flex';
+  
+  const opts = document.querySelectorAll('.option-btn');
+  opts.forEach(btn => {
+    if(btn.textContent === currentQuestion.answer) {
+      btn.classList.add('correct');
+    } else {
+      btn.classList.add('wrong');
+    }
+  });
+}
+
+function gradeCorrect() {
+  const teamName = document.getElementById('grading-team-select').value;
+  scores[teamName] += currentQuestion.pts;
+  sfx.correct();
+  closeQuestion();
+}
+
+function gradeIncorrect() {
+  sfx.incorrect();
+  closeQuestion();
+}
+
+function closeQuestion() {
+  document.getElementById('question-modal').classList.remove('active');
+  
+  const catName = document.getElementById('q-category').textContent;
+  const pts = parseInt(document.getElementById('q-points').textContent);
+  const cat = questionsData.find(c => c.name === catName);
+  const row = cat.questions.indexOf(currentQuestion);
+  const col = questionsData.indexOf(cat);
+  const el = document.getElementById(`cell-${col}-${row}`);
+  
+  if(el) { 
+    el.classList.add('answered'); 
+    el.onclick = null; 
+    el.innerHTML = '✓'; 
+  }
+  
+  answeredCount++;
+  updateScoresUI();
+  nextTurn();
+  
+  if(answeredCount === totalCells) {
+    document.getElementById('btn-finish').disabled = false;
+    document.getElementById('btn-finish').style.animation = 'pop 1s infinite alternate';
+  }
+}
+
+function updateScoresUI() {
+  teams.forEach((t, i) => {
+    const el = document.getElementById(`val-${i}`);
+    if(el) el.textContent = scores[t];
+  });
+}
+
+function nextTurn() {
+  currentTeamIndex = (currentTeamIndex + 1) % teams.length;
+  updateTurn();
+  renderScoreboard();
+}
+
+function startTimer() {
+  timeLeft = 30;
+  const fill = document.getElementById('timer-fill');
+  fill.style.width = '100%';
+  fill.style.background = 'var(--accent-green)';
+  
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    fill.style.width = `${(timeLeft/30)*100}%`;
+    if(timeLeft <= 10) fill.style.background = '#ff9800';
+    if(timeLeft <= 5) fill.style.background = '#ff7675';
+    
+    if(timeLeft <= 0) {
+      clearInterval(timerInterval);
+      revealAnswer();
+    }
+  }, 1000);
+}
+
+function startFinalRound() {
+  sfx.click();
+  const sel = document.getElementById('final-team-select');
+  sel.innerHTML = teams.map(t => `<option value="${t}">${t}</option>`).join('');
+  document.getElementById('final-modal').classList.add('active');
+}
+
+function completeFinal() {
+  const teamName = document.getElementById('final-team-select').value;
+  scores[teamName] += 1000;
+  sfx.win();
+  document.getElementById('final-modal').classList.remove('active');
+  setTimeout(() => showResults(), 1000);
+}
+
+function showResults() {
+  const sorted = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+  let html = `<thead><tr><th>Место</th><th>Команда</th><th>Очки</th></tr></thead><tbody>`;
+  sorted.forEach(([name, score], i) => {
+    const medal = i===0 ? '👑' : i===1 ? '🥈' : i===2 ? '🥉' : '⭐';
+    html += `<tr><td>${medal}</td><td>${name}</td><td style="font-family:var(--font-head)">${score}</td></tr>`;
+  });
+  html += `</tbody>`;
+  document.getElementById('results-table').innerHTML = html;
+  document.getElementById('results-modal').classList.add('active');
+}
+
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.addEventListener('click', () => {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}, { once: true });
+</script>
+</body>
+</html>
+
